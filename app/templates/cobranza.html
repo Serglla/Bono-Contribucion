@@ -119,6 +119,15 @@
         Ver liquidaciones de {{ r.cobrador.nombre }}
       </a>
       {% endif %}
+      {# Informe de atrasos: no cobrados del mes, cuotas de atraso y bajas. #}
+      {% if r.planillas %}
+      <button type="button" onclick="abrirAtrasos({{ r.cobrador.id }}, 'Atrasos — {{ r.cobrador.nombre }}')"
+         class="btn btn-sm btn-outline-danger rounded-0 d-flex align-items-center justify-content-center gap-1"
+         title="Números sin cobrar mes a mes, cuántas cuotas vienen atrasados y bajas">
+        <i class="bi bi-exclamation-diamond"></i>
+        Atrasos y bajas de {{ r.cobrador.nombre }}
+      </button>
+      {% endif %}
 
       <div class="p-3 pb-2" style="flex:1;">
         <!-- Cuotas en cobranza + % de cobro -->
@@ -328,6 +337,13 @@
     document.getElementById('modalResumenTitulo').textContent = titulo || 'Liquidación del mes';
     document.getElementById('resumenFrame').src =
       '/cobranza/consolidado/' + cobradorId + '/hoja?embed=1';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalResumen')).show();
+  }
+  // Informe de atrasos: abre en el último mes liquidado, navega con ← →.
+  function abrirAtrasos(cobradorId, titulo) {
+    document.getElementById('modalResumenTitulo').textContent = titulo || 'Atrasos';
+    document.getElementById('resumenFrame').src =
+      '/cobranza/consolidado/' + cobradorId + '/atrasos?embed=1';
     bootstrap.Modal.getOrCreateInstance(document.getElementById('modalResumen')).show();
   }
   document.getElementById('modalResumen').addEventListener('hidden.bs.modal', function () {

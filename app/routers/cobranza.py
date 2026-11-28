@@ -31,6 +31,7 @@ from ..models import CondicionBoleta
 from ..services import reglas_boleta as reglas
 from ..services import liquidacion_cobranza as liq_cob
 from ..services import consolidado_cobrador as cons
+from ..services import atrasos_cobrador as atrasos_srv
 from ..database import get_db
 # Fecha argentina + periodos anio-mes del historial (auditoria A-2 / C-1):
 # NUNCA usar date.today() aca - el server corre en UTC y de noche corre el mes.
@@ -2632,6 +2633,91 @@ async def consolidado_hoja_pdf(request: Request, cobrador_id: int,
     if pisa.CreatePDF(html, dest=buf, encoding="utf-8").err:
         raise HTTPException(500, "No se pudo generar el PDF de la hoja de liquidación")
     nombre = (f"liquidacion_{cobrador.nombre}_{MESES[mes - 1].lower()}_{anio}.pdf"
+              .replace(" ", "_"))
+    return Response(
+        content=buf.getvalue(),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{nombre}"'},
+    )
+
+
+def _nav_meses_hoja(db, cobrador, mes, anio):
+    """Mes por defecto (último liquidado) + navegador ← → entre los meses
+    liquidados del cobrador. Mismo criterio que la hoja de liquidación."""
+    hoy = hoy_ar()
+    periodos = [p for p in _resumen_meses_cobrador(db, cobrador)["periodos"]]
+    for p in periodos:
+        if not p["anio"]:
+            p["anio"] = hoy.year
+        p["key"] = f"{p['anio']}-{p['mes']}"
+    if not mes:
+        if periodos:
+            anio, mes = periodos[-1]["anio"], periodos[-1]["mes"]
+        else:
+            anio, mes = hoy.year, hoy.month
+    if not anio:
+        anio = hoy.year
+    _o = anio * 12 + mes
+    _antes = [p for p in periodos if p["anio"] * 12 + p["mes"] < _o]
+    _despues = [p for p in periodos if p["anio"] * 12 + p["mes"] > _o]
+    return mes, anio, {
+        "periodos": periodos,
+        "actual_key": f"{anio}-{mes}",
+        "anterior": _antes[-1] if _antes else None,
+        "siguiente": _despues[0] if _despues else None,
+        "liquidado": any(p["anio"] == anio and p["mes"] == mes for p in periodos),
+    }
+
+
+@router.get("/consolidado/{cobrador_id}/atrasos", response_class=HTMLResponse)
+async def consolidado_atrasos(request: Request, cobrador_id: int,
+                              db: Session = Depends(get_db),
+                              mes: int = Query(default=0), anio: int = Query(default=0),
+                              embed: int = Query(default=0)):
+    """Informe de atrasos del cobrador en un mes: números no cobrados, cuántas
+    cuotas viene atrasado cada uno y los dados de baja. Navega mes por mes."""
+    user = await auth_module.require_user(request, db)
+    if not auth_module.has_permission(user, 'cobranza', 'ver'):
+        raise HTTPException(403, 'No tenés permiso para ver esta sección')
+    cobrador = db.query(models.Cobrador).get(cobrador_id)
+    if not cobrador:
+        raise HTTPException(404)
+    mes, anio, nav_meses = _nav_meses_hoja(db, cobrador, mes, anio)
+    data = atrasos_srv.atrasos_mes(db, cobrador, mes, anio)
+    return templates.TemplateResponse(request, "cobranza_atrasos.html", {
+        "user": user,
+        "d": data,
+        "cobrador": cobrador,
+        "mes": mes, "anio": anio,
+        "mes_nombre": MESES[mes - 1],
+        "institucion": INSTITUCION_NOMBRE,
+        "hoy": hoy_ar().strftime("%d/%m/%Y"),
+        "embed": bool(embed),
+        "nav_meses": nav_meses,
+    })
+
+
+@router.get("/consolidado/{cobrador_id}/atrasos.pdf")
+async def consolidado_atrasos_pdf(request: Request, cobrador_id: int,
+                                  db: Session = Depends(get_db),
+                                  mes: int = Query(default=0), anio: int = Query(default=0)):
+    user = await auth_module.require_user(request, db)
+    if not auth_module.has_permission(user, 'cobranza', 'ver'):
+        raise HTTPException(403, 'No tenés permiso para ver esta sección')
+    cobrador = db.query(models.Cobrador).get(cobrador_id)
+    if not cobrador:
+        raise HTTPException(404)
+    mes, anio, _nav = _nav_meses_hoja(db, cobrador, mes, anio)
+    data = atrasos_srv.atrasos_mes(db, cobrador, mes, anio)
+    html = templates.get_template("cobranza_atrasos_pdf.html").render(
+        request=request, d=data, cobrador=cobrador,
+        mes=mes, anio=anio, mes_nombre=MESES[mes - 1],
+        institucion=INSTITUCION_NOMBRE, hoy=hoy_ar().strftime("%d/%m/%Y"),
+    )
+    buf = BytesIO()
+    if pisa.CreatePDF(html, dest=buf, encoding="utf-8").err:
+        raise HTTPException(500, "No se pudo generar el PDF de atrasos")
+    nombre = (f"atrasos_{cobrador.nombre}_{MESES[mes - 1].lower()}_{anio}.pdf"
               .replace(" ", "_"))
     return Response(
         content=buf.getvalue(),

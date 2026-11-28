@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Atrasos — {{ cobrador.nombre }}</title>
+<style>
+  /* xhtml2pdf: solo tablas, sin flex. */
+  @page { size: A4 portrait; margin: 14mm 12mm; }
+  body { font-family: Helvetica, Arial, sans-serif; font-size: 9pt; color: #000; }
+  table { width: 100%; border-collapse: collapse; font-size: 7.5pt; }
+  th, td { border: 1px solid #000; padding: 2pt 3pt; }
+  th { text-align: center; background: #eee; }
+  .num { text-align: right; }
+  .center { text-align: center; }
+  .chico { font-size: 6.5pt; }
+  .titulo { text-align: center; margin-bottom: 5mm; }
+  .titulo .inst { font-size: 12pt; font-weight: bold; }
+  .titulo .doc { font-size: 15pt; font-weight: bold; margin-top: 3mm; }
+  .titulo .per { font-size: 11pt; margin-top: 2mm; }
+  .datos { font-size: 10pt; margin-bottom: 3mm; line-height: 1.6; }
+  .sec { font-size: 10pt; font-weight: bold; margin: 5mm 0 2mm; }
+  .subsec { font-size: 9pt; font-weight: bold; margin: 3mm 0 1mm; }
+  .resumen { width: 95mm; }
+  .resumen td { font-size: 8.5pt; }
+  .a3 { background: #ffd6d6; }
+  .a2 { background: #ffefc2; }
+</style>
+</head>
+<body>
+<div class="titulo">
+  <div class="inst">{{ institucion }}</div>
+  <div class="doc">INFORME DE ATRASOS</div>
+  <div class="per">{{ mes_nombre }} {{ anio }}</div>
+</div>
+<div class="datos">
+  <strong>Cobrador/a:</strong> {{ cobrador.nombre }}<br>
+  <strong>Fecha de emisión:</strong> {{ hoy }}
+</div>
+
+<table class="resumen">
+  <tr><td>Números sin cobrar en el mes</td><td class="num"><strong>{{ d.no_cobrados }}</strong></td></tr>
+  <tr><td>con 1 cuota de atraso</td><td class="num">{{ d.rangos["1"] }}</td></tr>
+  <tr><td>con 2 cuotas de atraso</td><td class="num">{{ d.rangos["2"] }}</td></tr>
+  <tr><td>con 3 o más cuotas de atraso</td><td class="num">{{ d.rangos["3+"] }}</td></tr>
+  {% if d.rangos["0"] %}<tr><td>sin atraso (venían adelantados)</td><td class="num">{{ d.rangos["0"] }}</td></tr>{% endif %}
+  <tr><td>Cuotas atrasadas en total</td><td class="num">{{ d.cuotas_atraso }}</td></tr>
+  <tr><td>Importe adeudado</td><td class="num"><strong>{{ d.adeudado | pesos }}</strong></td></tr>
+  <tr><td>Bajas del mes</td><td class="num">{{ d.bajas_mes | length }}</td></tr>
+  <tr><td>Bajas acumuladas</td><td class="num">{{ (d.bajas_mes | length) + (d.bajas_antes | length) }}</td></tr>
+</table>
+
+<div class="sec">NÚMEROS SIN COBRAR EN {{ mes_nombre | upper }}</div>
+{% for g in d.grupos %}
+<div class="subsec">Planilla P{{ g.planilla }} (entregada {{ g.mes_planilla }} {{ g.anio_planilla }})</div>
+<table>
+  <tr>
+    <th>Número</th><th>Pata</th><th style="text-align:left;">Socio</th><th style="text-align:left;">Dirección</th>
+    <th>Pagas</th><th>Debería</th><th>Atraso</th><th>Último pago</th><th>Adeuda</th>
+  </tr>
+  {% for f in g.filas %}
+  {% set _c = 'a3' if f.atraso >= 3 else ('a2' if f.atraso == 2 else '') %}
+  <tr>
+    <td class="center {{ _c }}">{{ '%04d' % f.numero }}</td>
+    <td class="center chico {{ _c }}">{{ f.pata }}</td>
+    <td class="{{ _c }}">{{ f.socio }}</td>
+    <td class="chico {{ _c }}">{{ f.direccion }}</td>
+    <td class="center {{ _c }}">{{ f.pagas }}/{{ f.pactadas }}</td>
+    <td class="center {{ _c }}">{{ f.deberia }}</td>
+    <td class="center {{ _c }}"><strong>{% if f.atraso %}{{ f.atraso }}{% else %}-{% endif %}</strong></td>
+    <td class="center chico {{ _c }}">{{ f.ultimo_pago }}</td>
+    <td class="num {{ _c }}">{{ f.adeudado | pesos }}</td>
+  </tr>
+  {% endfor %}
+  <tr><td colspan="8"><strong>Total P{{ g.planilla }} ({{ g.filas | length }})</strong></td><td class="num"><strong>{{ g.adeudado | pesos }}</strong></td></tr>
+</table>
+{% else %}
+<div>No hay números sin cobrar en {{ mes_nombre }} {{ anio }}.</div>
+{% endfor %}
+
+<div class="sec">BAJAS DE {{ mes_nombre | upper }}</div>
+{% if d.bajas_mes %}
+<table>
+  <tr><th>Número</th><th>Pata</th><th style="text-align:left;">Socio</th><th style="text-align:left;">Dirección</th><th>Planilla</th><th>Pagó</th><th>Le faltaban</th></tr>
+  {% for f in d.bajas_mes %}
+  <tr>
+    <td class="center">{{ '%04d' % f.numero }}</td><td class="center chico">{{ f.pata }}</td><td>{{ f.socio }}</td>
+    <td class="chico">{{ f.direccion }}</td><td class="center">P{{ f.planilla }}</td>
+    <td class="center">{{ f.pagas }}/{{ f.pactadas }}</td><td class="center">{{ f.faltaban }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<div>Sin bajas en {{ mes_nombre }} {{ anio }}.</div>
+{% endif %}
+
+{% if d.bajas_antes %}
+<div class="sec">BAJAS DE MESES ANTERIORES</div>
+<table>
+  <tr><th>Número</th><th>Pata</th><th style="text-align:left;">Socio</th><th>Planilla</th><th>Mes de baja</th><th>Pagó</th><th>Le faltaban</th></tr>
+  {% for f in d.bajas_antes %}
+  <tr>
+    <td class="center">{{ '%04d' % f.numero }}</td><td class="center chico">{{ f.pata }}</td><td>{{ f.socio }}</td>
+    <td class="center">P{{ f.planilla }}</td><td class="center">{{ f.mes_baja }}</td>
+    <td class="center">{{ f.pagas }}/{{ f.pactadas }}</td><td class="center">{{ f.faltaban }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+<div class="chico" style="margin-top:5mm;">
+  Debería = cuotas que tendría que llevar pagas al cierre del mes. Atraso = debería menos pagas.
+  Las bajas no se cuentan como deuda: el socio decidió no pagar más y el número no se vuelve a vender.
+</div>
+</body>
+</html>
