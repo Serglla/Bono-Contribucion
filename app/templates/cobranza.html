@@ -28,6 +28,19 @@
 {% endif %}
 
 <style>
+  /* Chips "Cobrado y bajas por mes": 2 por fila, columnas internas fijas y
+     sin cortes de línea (los números nunca se parten en dos renglones). */
+  .mes-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:4px; }
+  .mes-chip { display:grid; grid-template-columns:2.1em 1fr 2.6em 2.2em; align-items:center;
+              gap:4px; padding:2px 6px 2px 8px; border-radius:999px; border:1px solid;
+              font-size:.7rem; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .mes-chip b { font-weight:600; }
+  .mes-chip-azul  { background:#e7f1ff; color:#0a3d8f; border-color:#8bb9fe; }
+  .mes-chip-verde { background:#e8f5e9; color:#1b5e20; border-color:#8fd19e; }
+  .mes-chip-amar  { background:#fff8e1; color:#5d4200; border-color:#ffda6a; }
+  .mes-chip-gris  { background:#f1f3f5; color:#495057; border-color:#ced4da; }
+  .mes-baja { display:inline-block; background:#fdecea; color:#a71d2a; border:1px solid #f1aeb5;
+              border-radius:999px; padding:0 5px; line-height:1.4; font-size:.66rem; font-weight:600; }
   /* Miniatura de planilla: hoja A4 real escalada (vista ?thumb=1) */
   .pl-item { width: 140px; }
   .pl-thumb {
@@ -159,30 +172,28 @@
           <div class="progress-bar {% if r.pct_cobro >= 100 %}bg-success{% elif r.pct_cobro >= 50 %}bg-primary{% else %}bg-warning{% endif %}"
                role="progressbar" style="width:{{ r.pct_cobro }}%;" aria-valuenow="{{ r.pct_cobro }}" aria-valuemin="0" aria-valuemax="100"></div>
         </div>
-        {# Desglose mes a mes: cómo se forma el promedio de % cobrado #}
-        <div class="d-flex flex-wrap gap-1 mb-2" style="font-size:.68rem;">
-          <span class="text-muted">Cobrado por mes:</span>
-          {% for md in r.meses_detalle %}
-          <span class="badge rounded-pill {% if md.pct >= 100 %}bg-success-subtle text-success border border-success{% elif md.pct >= 50 %}bg-primary-subtle text-primary border border-primary{% else %}bg-warning-subtle text-dark border border-warning{% endif %}"
-                title="{{ md.cobradas }} cuotas cobradas de {{ md.activas }} boletas activas en {{ md.mes }}">
-            {{ md.mes[:3] }} {{ md.cobradas }}/{{ md.activas }} · {{ md.pct }}%
-          </span>
+        {# Cobrado y bajas por mes: grilla de 2 columnas, chips del mismo ancho.
+           Adentro: mes | cobradas / esperadas | % | bajas del mes (↓N). #}
+        <div class="text-muted mb-1" style="font-size:.68rem;">Cobrado y bajas por mes</div>
+        <div class="mes-grid mb-1">
+          {% for md in r.meses_chips %}
+          {% if md.pct is none %}{% set _cls = 'mes-chip-gris' %}
+          {% elif md.pct >= 100 %}{% set _cls = 'mes-chip-verde' %}
+          {% elif md.pct >= 50 %}{% set _cls = 'mes-chip-azul' %}
+          {% else %}{% set _cls = 'mes-chip-amar' %}{% endif %}
+          <div class="mes-chip {{ _cls }}"
+               title="{% if md.pct is not none %}{{ md.cobradas | fmtcuota }} cuotas cobradas de {{ md.activas | fmtcuota }} en {{ md.mes }}{% endif %}{% if md.bajas %}{% if md.pct is not none %} · {% endif %}{{ md.bajas }} baja{% if md.bajas != 1 %}s{% endif %}{% endif %}">
+            <b>{{ md.mes[:3] }}</b>
+            <span>{% if md.pct is not none %}{{ md.cobradas | fmtcuota }} / {{ md.activas | fmtcuota }}{% endif %}</span>
+            <span class="text-end">{% if md.pct is not none %}{{ md.pct }}%{% endif %}</span>
+            <span class="text-end">{% if md.bajas %}<span class="mes-baja">↓{{ md.bajas }}</span>{% endif %}</span>
+          </div>
           {% endfor %}
-          <span class="text-muted">→ promedio {{ r.pct_cobro }}%</span>
         </div>
-        {# Desglose de bajas: en qué meses se dieron de baja (% es acumulado) #}
-        {% if r.bajas_tot > 0 %}
-        <div class="d-flex flex-wrap gap-1 mb-2" style="font-size:.68rem;">
-          <span class="text-muted">Bajas:</span>
-          {% for bd in r.bajas_detalle %}
-          <span class="badge rounded-pill bg-danger-subtle text-danger border border-danger"
-                title="{{ bd.cant }} baja{% if bd.cant != 1 %}s{% endif %} en {{ bd.mes }}">
-            {{ bd.mes[:3] }} {{ bd.cant }}
-          </span>
-          {% endfor %}
-          <span class="text-muted">→ total {{ r.bajas_tot }}/{{ r.base_baja }} · {{ r.pct_baja }}%</span>
+        <div class="d-flex justify-content-between flex-wrap gap-1 text-muted mb-2" style="font-size:.68rem;">
+          {% if r.bajas_tot > 0 %}<span><span class="mes-baja">↓</span> = bajas del mes</span>{% else %}<span></span>{% endif %}
+          <span>Promedio {{ r.pct_cobro }}%{% if r.bajas_tot > 0 %} · Bajas {{ r.bajas_tot }}/{{ r.base_baja }} · {{ r.pct_baja }}%{% endif %}</span>
         </div>
-        {% endif %}
         {% endif %}
 
         <!-- Pendientes de emplanillar -->

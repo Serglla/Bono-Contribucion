@@ -819,6 +819,17 @@ async def index(request: Request, db: Session = Depends(get_db),
         pend_liq = sum(1 for c in _cola_liquidacion(db, anio_liq, mes_liq,
                                                     cobrador_id=co.id) if c["pendiente"])
 
+        # Chips "Cobrado y bajas por mes": cada mes lleva sus bajas adentro.
+        # La baja no guarda año: va al PRIMER mes con ese número (mismo
+        # criterio que la hoja). Si cayó en un mes sin cobranza, chip propio.
+        _bajas_x_mes = {bd["num"]: bd["cant"] for bd in bajas_detalle}
+        meses_chips = []
+        for md in meses_detalle:
+            meses_chips.append(dict(md, bajas=_bajas_x_mes.pop(md["num"], 0)))
+        for _m, _c in sorted(_bajas_x_mes.items()):
+            meses_chips.append({"mes": MESES[_m - 1], "num": _m, "pct": None,
+                                "cobradas": 0, "activas": 0, "bajas": _c})
+
         resumen.append({
             "cobrador": co,
             "total": total,
@@ -831,6 +842,7 @@ async def index(request: Request, db: Session = Depends(get_db),
             "bajas_detalle": bajas_detalle,
             "cobranza_iniciada": cobranza_iniciada,
             "meses_detalle": meses_detalle,
+            "meses_chips": meses_chips,
             "planillas": planillas,
             "pend_liq": pend_liq,
         })
