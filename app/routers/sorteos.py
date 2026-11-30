@@ -409,6 +409,8 @@ async def informe_mes(
     for s in sorteos:
         grupos, cifras_list = _calcular_grupos_ganadores(s, db)
         cifras_max = max(cifras_list) if cifras_list else 0
+        # Los números CONTADO son de 3 cifras: se muestran 012, no 0012.
+        ancho = 3 if s.tipo.value == "CONTADO" else 4
         ganadores = []
         for g in grupos:
             for f in g["filas"]:
@@ -418,7 +420,7 @@ async def informe_mes(
                 ganadores.append({
                     "boleta_id": f["boleta_id"],
                     "nombre": f["comprador"],
-                    "numero": f["num_match"],
+                    "numero": f["num_match"][-ancho:],
                     "cifras": g["cifras"],
                     # Nivel que va a usar el extracto para el resaltado: el forzado
                     # a mano si existe, sino el que salió del cruce.
@@ -453,7 +455,7 @@ async def informe_mes(
                     [int(c) for c in str(s.cifras).split(",")], reverse=True
                 )
             ),
-            "numeros_ganadores": [str(n).zfill(4) for n in numeros],
+            "numeros_ganadores": [str(n).zfill(4)[-ancho:] for n in numeros],
             "cifras_max": cifras_max,
             "ganadores": ganadores,
             "total_ganadores": len(ganadores),
