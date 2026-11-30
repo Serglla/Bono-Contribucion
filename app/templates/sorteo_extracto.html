@@ -129,6 +129,27 @@
         <div class="ext-vacio">— Sin ganadores en este bloque —</div>
       {% endif %}
 
+      {# Ganadores del sorteo CONTADO del mes, al pie del extracto MENSUAL #}
+      {% if bloque.contado %}
+        <div class="ext-titulo-seccion" style="margin-top:0.6em;">GANADOR{{ "ES" if bloque.contado.total_habilitados > 1 else "" }} PREMIO CONTADO</div>
+        <div class="ext-premios">
+          {% for p in bloque.contado.premios %}
+            <span class="premio-item">
+              {{ p.fecha.strftime("%d/%m/%y") }} {{ p.posicion }}° PREMIO Nº&nbsp;{{ p.numero }}
+            </span>
+          {% endfor %}
+        </div>
+        {% if bloque.contado.ganadores %}
+          <div class="ext-ganadores">
+            {% for g in bloque.contado.ganadores %}
+              <div class="ganador-linea ext-mayor {% if not g.habilitado %}ext-no-hab{% endif %}">{{ g.nombre }}{% if g.direccion %} - {{ g.direccion }}{% endif %}<span class="ext-hab-tag d-print-none">{% if not g.habilitado %}<span class="badge bg-danger">NO habilitado</span> <span class="ext-hab-motivo">{{ g.habilitado_motivo }}</span>{% endif %}</span></div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="ext-vacio">— Sin ganador —</div>
+        {% endif %}
+      {% endif %}
+
       <!-- Pie -->
       <div class="ext-pie">PEDIDOS Y CONSULTAS AL 3442-484286</div>
 

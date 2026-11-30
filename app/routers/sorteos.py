@@ -213,7 +213,8 @@ async def extracto_mes(
                 premios.append({
                     "fecha": s.fecha,
                     "posicion": i,
-                    "numero": num4,
+                    # Los números CONTADO son de 3 cifras: 012, no 0012.
+                    "numero": num4[-3:] if tipo == "CONTADO" else num4,
                 })
 
                 # Cruzar con cada cifra del sorteo (de mayor a menor). Qué números
@@ -268,7 +269,20 @@ async def extracto_mes(
             "total_habilitados": sum(1 for g in ganadores_lista if g["habilitado"]),
             "cifras_label": cifras_label,
             "cifras_max": cifras_max,
+            "contado": None,
         })
+
+    # Sección "GANADOR PREMIO CONTADO" al pie del extracto MENSUAL (30/11/2026):
+    # los ganadores de los sorteos CONTADO del mes, con el mismo criterio que su
+    # propio bloque. Si no hubo sorteo contado en el mes, la sección no sale.
+    _b_contado = next((b for b in bloques if b["tipo"] == "CONTADO"), None)
+    _b_mensual = next((b for b in bloques if b["tipo"] == "MENSUAL"), None)
+    if _b_contado and _b_mensual:
+        _b_mensual["contado"] = {
+            "premios": _b_contado["premios"],
+            "ganadores": _b_contado["ganadores"],
+            "total_habilitados": _b_contado["total_habilitados"],
+        }
 
     return templates.TemplateResponse(request, "sorteo_extracto.html", {
         "user": user,

@@ -45,6 +45,22 @@
     <div class="gan vacio">&mdash; Sin ganadores habilitados en este bloque &mdash;</div>
   {% endif %}
 
+  {# Ganadores del sorteo CONTADO del mes, al pie del extracto MENSUAL #}
+  {% if bloque.contado %}
+    {% set hab_contado = bloque.contado.ganadores | selectattr('habilitado') | list %}
+    <div class="seccion">GANADOR{{ "ES" if hab_contado|length > 1 else "" }} PREMIO CONTADO</div>
+    <div class="premios">
+      {% for p in bloque.contado.premios %}{{ p.fecha.strftime("%d/%m/%y") }}&nbsp;{{ p.posicion }}&deg;&nbsp;PREMIO&nbsp;N&ordm;&nbsp;{{ p.numero }}{% if not loop.last %}&nbsp;&nbsp; {% endif %}{% endfor %}
+    </div>
+    {% if hab_contado %}
+      {% for g in hab_contado %}
+        <div class="gan mayor">{{ g.nombre }}{% if g.direccion %} - {{ g.direccion }}{% endif %}</div>
+      {% endfor %}
+    {% else %}
+      <div class="gan vacio">&mdash; Sin ganador &mdash;</div>
+    {% endif %}
+  {% endif %}
+
   <div class="pie">PEDIDOS Y CONSULTAS AL 3442-484286</div>
 {%- endmacro %}
 
