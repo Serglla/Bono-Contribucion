@@ -1324,13 +1324,17 @@ async def ganadores_json(sid: int, request: Request, db: Session = Depends(get_d
         return {"ganadores": [], "total": 0}
 
     grupos, _ = _calcular_grupos_ganadores(s, db)
+    # Los números CONTADO son de 3 cifras: se muestran 012, no 0012.
+    ancho = 3 if s.tipo.value == "CONTADO" else 4
     ganadores = []
     for g in grupos:
         for f in g["filas"]:
             if f["es_ganador_valido"]:
                 ganadores.append({
                     "nombre": f["comprador"],
-                    "numero": f["num_match"],
+                    "numero": f["num_match"][-ancho:],
+                    # Primer número de la pata: el que se busca en Socios
+                    "numero_boleta": f["numero_boleta"],
                     "cifras": g["cifras"],
                     "posicion": g["posicion"],
                     "talonera": f["talonera"],

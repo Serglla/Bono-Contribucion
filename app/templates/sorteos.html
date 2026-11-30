@@ -1007,6 +1007,7 @@
         <span class="text-muted small">${g.posicion}° premio</span>
         <span class="fw-semibold">${escapeHtml(g.nombre || '—')}</span>
         ${g.talonera ? `<span class="text-muted small">· ${escapeHtml(g.talonera)}</span>` : ''}
+        ${g.numero_boleta ? `<span class="text-muted small">· Boleta <span class="font-monospace fw-semibold text-body">${escapeHtml(g.numero_boleta)}</span></span>` : ''}
       </div>`;
     });
     html += '</div>';
