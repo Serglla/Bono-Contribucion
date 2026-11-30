@@ -1212,8 +1212,6 @@ def _calcular_grupos_ganadores(s, db):
                     continue
                 vistos_boleta.add(key)
 
-                otros = [str(x).zfill(4) for x in _numeros_que_juegan(boleta, tipo) if x != num_match]
-
                 tiene_socio = boleta.comprador is not None
                 # Ganador válido: tiene socio Y se vendió hasta el día del sorteo.
                 es_valido = (
@@ -1237,7 +1235,10 @@ def _calcular_grupos_ganadores(s, db):
                     "talonera": boleta.talonera.nombre if boleta.talonera else "—",
                     "talonera_id": boleta.talonera_id or 0,
                     "num_match": str(num_match).zfill(4),
-                    "otros_numeros": otros,
+                    # Primer número de la boleta (pata) = el que identifica al
+                    # socio en el buscador. En CONTADO el ganador es un número
+                    # especial que no se puede buscar, por eso se muestra este.
+                    "numero_boleta": str(boleta.numero_principal).zfill(4) if boleta.numero_principal is not None else None,
                     "comprador": boleta.comprador.apellido_nombre if boleta.comprador else None,
                     "vendedor": boleta.vendedor.nombre if boleta.vendedor else None,
                     "cobrador": boleta.cobrador.nombre if boleta.cobrador else None,
