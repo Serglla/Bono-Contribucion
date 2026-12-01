@@ -32,6 +32,11 @@ def _pesos(v):
         return "$0"
 _env.filters["pesos"] = _pesos
 
+# Números de sorteo: 4 cifras, salvo CONTADO que son 3 (ver app/formato.py)
+from .formato import formato_numero as _formato_numero, ancho_numero as _ancho_numero
+_env.filters["numero_sorteo"] = _formato_numero
+_env.globals["ancho_numero"] = _ancho_numero
+
 # Fechas de la campaña (configurables) disponibles en todos los templates:
 # {{ campana().sorteo_txt }} → "junio 2027"
 from .cuotas import campana as _campana

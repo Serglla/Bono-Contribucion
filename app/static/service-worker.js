@@ -1,4 +1,4 @@
-/* Bonos Bomberos CDELU — Service Worker v5
+/* Bonos Bomberos CDELU — Service Worker v6
  *
  * Estrategia de caché:
  *   - /static/*  (CSS/JS/íconos propios) → cache-first
@@ -8,10 +8,14 @@
  *                                          si no hay red, se encolan en IndexedDB
  *                                          y se reintentan con Background Sync.
  *
+ *   - Logout (/auth/logout)               → se borra el caché de páginas (tienen
+ *                                          datos de socios); quedan los estáticos
+ *                                          y la cola offline pendiente.
+ *
  * Para forzar actualización en clientes: subir CACHE_VERSION.
  */
 
-const CACHE_VERSION = "v5";
+const CACHE_VERSION = "v6";
 const STATIC_CACHE  = `bonos-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `bonos-runtime-${CACHE_VERSION}`;
 const SYNC_TAG      = "bonos-offline-queue";
@@ -179,6 +183,13 @@ self.addEventListener("sync", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
+
+  // Al cerrar sesión: borrar las páginas guardadas (nombres, direcciones,
+  // teléfonos de socios). Si el celular se pierde, no quedan a la vista.
+  if (url.pathname === "/auth/logout") {
+    event.waitUntil(caches.delete(RUNTIME_CACHE));
+    return;
+  }
 
   // No tocar auth ni backup.
   if (

@@ -15,6 +15,7 @@ from ..templates_config import templates
 from ..database import get_db
 from ..services import reglas_boleta as reglas
 from ..tiempo import match_periodo, parse_periodo
+from ..formato import formato_numero, ancho_numero
 from ..scraper import buscar_resultado_tombola
 
 router = APIRouter(prefix="/sorteos", tags=["sorteos"])
@@ -213,8 +214,7 @@ async def extracto_mes(
                 premios.append({
                     "fecha": s.fecha,
                     "posicion": i,
-                    # Los números CONTADO son de 3 cifras: 012, no 0012.
-                    "numero": num4[-3:] if tipo == "CONTADO" else num4,
+                    "numero": formato_numero(num4, tipo),
                 })
 
                 # Cruzar con cada cifra del sorteo (de mayor a menor). Qué números
@@ -423,8 +423,6 @@ async def informe_mes(
     for s in sorteos:
         grupos, cifras_list = _calcular_grupos_ganadores(s, db)
         cifras_max = max(cifras_list) if cifras_list else 0
-        # Los números CONTADO son de 3 cifras: se muestran 012, no 0012.
-        ancho = 3 if s.tipo.value == "CONTADO" else 4
         ganadores = []
         for g in grupos:
             for f in g["filas"]:
@@ -434,7 +432,7 @@ async def informe_mes(
                 ganadores.append({
                     "boleta_id": f["boleta_id"],
                     "nombre": f["comprador"],
-                    "numero": f["num_match"][-ancho:],
+                    "numero": formato_numero(f["num_match"], s.tipo),
                     "cifras": g["cifras"],
                     # Nivel que va a usar el extracto para el resaltado: el forzado
                     # a mano si existe, sino el que salió del cruce.
@@ -469,7 +467,7 @@ async def informe_mes(
                     [int(c) for c in str(s.cifras).split(",")], reverse=True
                 )
             ),
-            "numeros_ganadores": [str(n).zfill(4)[-ancho:] for n in numeros],
+            "numeros_ganadores": [formato_numero(n, s.tipo) for n in numeros],
             "cifras_max": cifras_max,
             "ganadores": ganadores,
             "total_ganadores": len(ganadores),
@@ -1324,15 +1322,13 @@ async def ganadores_json(sid: int, request: Request, db: Session = Depends(get_d
         return {"ganadores": [], "total": 0}
 
     grupos, _ = _calcular_grupos_ganadores(s, db)
-    # Los números CONTADO son de 3 cifras: se muestran 012, no 0012.
-    ancho = 3 if s.tipo.value == "CONTADO" else 4
     ganadores = []
     for g in grupos:
         for f in g["filas"]:
             if f["es_ganador_valido"]:
                 ganadores.append({
                     "nombre": f["comprador"],
-                    "numero": f["num_match"][-ancho:],
+                    "numero": formato_numero(f["num_match"], s.tipo),
                     # Primer número de la pata: el que se busca en Socios
                     "numero_boleta": f["numero_boleta"],
                     "cifras": g["cifras"],

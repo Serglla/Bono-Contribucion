@@ -80,13 +80,13 @@
               <tr data-tipo="{{ s.tipo.value }}" data-fecha="{{ s.fecha.strftime('%Y-%m-%d') }}" data-sid="{{ s.id }}">
                 <td>
                   {% if s.tipo.value == "SEMANAL" %}
-                    <span class="badge" style="background:#0d6efd;">Semanal</span>
+                    <span class="badge tipo-SEMANAL">Semanal</span>
                   {% elif s.tipo.value == "MENSUAL" %}
-                    <span class="badge" style="background:#198754;">Mensual</span>
+                    <span class="badge tipo-MENSUAL">Mensual</span>
                   {% elif s.tipo.value == "CONTADO" %}
-                    <span class="badge" style="background:#fd7e14;">Al contado</span>
+                    <span class="badge tipo-CONTADO">Al contado</span>
                   {% else %}
-                    <span class="badge" style="background:#dc3545;">Final</span>
+                    <span class="badge tipo-FINAL">Final</span>
                   {% endif %}
                 </td>
                 <td>
@@ -225,28 +225,28 @@
               <input class="form-check-input" type="radio" name="tipo" id="tipoSemanal"
                      value="SEMANAL" required>
               <label class="form-check-label" for="tipoSemanal">
-                <span class="badge" style="background:#0d6efd;">Semanal</span>
+                <span class="badge tipo-SEMANAL">Semanal</span>
               </label>
             </div>
             <div class="form-check">
               <input class="form-check-input" type="radio" name="tipo" id="tipoMensual"
                      value="MENSUAL">
               <label class="form-check-label" for="tipoMensual">
-                <span class="badge" style="background:#198754;">Mensual</span>
+                <span class="badge tipo-MENSUAL">Mensual</span>
               </label>
             </div>
             <div class="form-check">
               <input class="form-check-input" type="radio" name="tipo" id="tipoContado"
                      value="CONTADO">
               <label class="form-check-label" for="tipoContado">
-                <span class="badge" style="background:#fd7e14;">Al contado</span>
+                <span class="badge tipo-CONTADO">Al contado</span>
               </label>
             </div>
             <div class="form-check">
               <input class="form-check-input" type="radio" name="tipo" id="tipoFinal"
                      value="FINAL">
               <label class="form-check-label" for="tipoFinal">
-                <span class="badge" style="background:#dc3545;">Final</span>
+                <span class="badge tipo-FINAL">Final</span>
               </label>
             </div>
           </div>
@@ -374,19 +374,19 @@
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;">
             <div class="form-check">
               <input class="form-check-input" type="radio" name="tipo" id="editTipoSemanal" value="SEMANAL" required>
-              <label class="form-check-label" for="editTipoSemanal"><span class="badge" style="background:#0d6efd;">Semanal</span></label>
+              <label class="form-check-label" for="editTipoSemanal"><span class="badge tipo-SEMANAL">Semanal</span></label>
             </div>
             <div class="form-check">
               <input class="form-check-input" type="radio" name="tipo" id="editTipoMensual" value="MENSUAL">
-              <label class="form-check-label" for="editTipoMensual"><span class="badge" style="background:#198754;">Mensual</span></label>
+              <label class="form-check-label" for="editTipoMensual"><span class="badge tipo-MENSUAL">Mensual</span></label>
             </div>
             <div class="form-check">
               <input class="form-check-input" type="radio" name="tipo" id="editTipoContado" value="CONTADO">
-              <label class="form-check-label" for="editTipoContado"><span class="badge" style="background:#fd7e14;">Al contado</span></label>
+              <label class="form-check-label" for="editTipoContado"><span class="badge tipo-CONTADO">Al contado</span></label>
             </div>
             <div class="form-check">
               <input class="form-check-input" type="radio" name="tipo" id="editTipoFinal" value="FINAL">
-              <label class="form-check-label" for="editTipoFinal"><span class="badge" style="background:#dc3545;">Final</span></label>
+              <label class="form-check-label" for="editTipoFinal"><span class="badge tipo-FINAL">Final</span></label>
             </div>
           </div>
         </div>

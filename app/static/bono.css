@@ -381,3 +381,10 @@ body { background: var(--bg); color: var(--text); }
     padding-right: 1.5rem;       /* deja espacio al chevron */
   }
 }
+
+/* ── Color por tipo de sorteo (único lugar donde se define) ─────────────────
+   Uso: <span class="badge tipo-{{ sorteo.tipo.value }}">…</span>             */
+.badge.tipo-SEMANAL { background: #0d6efd; }
+.badge.tipo-MENSUAL { background: #198754; }
+.badge.tipo-CONTADO { background: #fd7e14; }
+.badge.tipo-FINAL   { background: #dc3545; }

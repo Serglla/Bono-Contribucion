@@ -125,6 +125,9 @@ async def logout(request: Request):
     response = RedirectResponse("/auth/login", status_code=302)
     response.delete_cookie("access_token", httponly=True,
                            secure=_es_https(request), samesite="lax")
+    # Que el navegador tire su caché HTTP de las páginas con datos de socios.
+    # (El caché del service worker lo borra el propio SW al ver /auth/logout.)
+    response.headers["Clear-Site-Data"] = '"cache"'
     return response
 
 

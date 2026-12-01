@@ -9,10 +9,10 @@
   <h4 class="fw-bold mb-0">
     <i class="bi bi-trophy-fill text-warning me-2"></i>
     Ganadores ·
-    {% if sorteo.tipo.value == "SEMANAL" %}<span class="badge" style="background:#0d6efd;">Semanal</span>
-    {% elif sorteo.tipo.value == "MENSUAL" %}<span class="badge" style="background:#198754;">Mensual</span>
-    {% elif sorteo.tipo.value == "CONTADO" %}<span class="badge" style="background:#6f42c1;">Contado</span>
-    {% else %}<span class="badge" style="background:#dc3545;">Final</span>{% endif %}
+    {% if sorteo.tipo.value == "SEMANAL" %}<span class="badge tipo-SEMANAL">Semanal</span>
+    {% elif sorteo.tipo.value == "MENSUAL" %}<span class="badge tipo-MENSUAL">Mensual</span>
+    {% elif sorteo.tipo.value == "CONTADO" %}<span class="badge tipo-CONTADO">Contado</span>
+    {% else %}<span class="badge tipo-FINAL">Final</span>{% endif %}
     {% if sorteo.nombre %} {{ sorteo.nombre }}{% endif %}
     <span class="text-muted fw-normal fs-6 ms-1">{{ sorteo.fecha.strftime("%d/%m/%Y") }}</span>
   </h4>
@@ -37,7 +37,7 @@
 {% else %}
 
   {# Los números CONTADO son de 3 cifras: se muestran 012, no 0012 #}
-  {% set ancho = 3 if sorteo.tipo.value == "CONTADO" else 4 %}
+  {% set ancho = ancho_numero(sorteo.tipo) %}
 
   {% for grupo in grupos %}
   <div class="card border-0 shadow-sm mb-3">
@@ -93,7 +93,7 @@
             <td>
               <span class="badge font-monospace fs-6"
                     style="background:{% if grupo.cifras == 4 %}#198754{% elif grupo.cifras == 3 %}#0d6efd{% else %}#6c757d{% endif %};">
-                {{ f.num_match[-ancho:] }}
+                {{ f.num_match | numero_sorteo(sorteo.tipo) }}
               </span>
             </td>
             <td class="font-monospace fw-semibold">{{ f.numero_boleta or "—" }}</td>
